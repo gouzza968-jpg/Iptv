@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="site-title-tab">Painel VIP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #8B5CF6; --secondary: #10B981; --danger: #EF4444; --warning: #F59E0B;
+            --bg: #0f172a; --card-bg: rgba(30, 41, 59, 0.7); --text-main: #f8fafc; --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; transition: all 0.2s ease; }
+        body { background: radial-gradient(circle at top right, #1e1b4b, #0f172a); color: var(--text-main); margin: 0; min-height: 100vh; padding-bottom: 100px; }
+
+        header { padding: 20px; text-align: center; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 50; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        
+        nav { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); width: 95%; max-width: 550px; background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(15px); display: flex; justify-content: space-around; padding: 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 100; }
+        nav button { background: none; border: none; color: var(--text-dim); font-size: 0.9rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+        nav button.active { color: var(--primary); }
+        nav button span { font-size: 0.55rem; font-weight: 600; text-transform: uppercase; }
+
+        .nav-badge { position: absolute; top: -2px; right: 0px; background: var(--danger); color: white; font-size: 0.65rem; padding: 2px 6px; border-radius: 10px; border: 2px solid #1e293b; font-weight: bold; }
+
+        .container { padding: 15px; max-width: 600px; margin: auto; display: none; animation: fadeIn 0.3s ease; }
+        .container.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 25px; }
+        .stat-card { background: var(--card-bg); padding: 15px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); text-align: center; cursor: pointer; }
+        .stat-card:active { transform: scale(0.95); }
+        .stat-card h4 { margin: 0; font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+        .stat-card p { margin: 8px 0 0; font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+
+        .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; position: relative; overflow: hidden; }
+        .section-title { font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; margin: 20px 0 10px; letter-spacing: 1px; }
+
+        input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15, 23, 42, 0.6); color: white; margin-bottom: 10px; font-size: 0.9rem; }
+        .btn-main { width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: 700; cursor: pointer; margin-bottom: 5px; }
+        .btn-action { padding: 10px; border-radius: 8px; border: none; font-size: 0.75rem; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; color: white; }
+        
+        .history-item { font-size: 0.75rem; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .finance-up { color: var(--secondary); font-weight: bold; }
+        .finance-down { color: var(--danger); font-weight: bold; }
+
+        .atencao-icon { color: var(--warning); margin-right: 8px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+        .atencao-critical { color: var(--danger); }
+        
+        .vencido-card { border-left: 4px solid var(--danger) !important; }
+        .vencendo-card { border-left: 4px solid var(--warning) !important; }
+
+        .srv-icon { font-size: 1.1rem; margin-right: 10px; vertical-align: middle; }
+        .icon-unitv { color: #3b82f6; }
+        .icon-iptv { color: #f97316; }
+        .icon-whatsapp-small { color: #22c55e; margin-left: 5px; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<header><h1 id="display-site-name">Painel VIP</h1></header>
+
+<div id="dashboard" class="container active">
+    <div class="stats-grid">
+        <div class="stat-card" style="cursor: default;"><h4>Saldo Caixa</h4><p id="saldo-total" style="color:var(--secondary)">R$ 0,00</p></div>
+        <div class="stat-card" onclick="editarCreditosRapido('Unitv')"><h4>UniTV Créd.</h4><p id="cred-unitv-view">0</p></div>
+        <div class="stat-card" onclick="editarCreditosRapido('IPTV')"><h4>IPTV Créd.</h4><p id="cred-iptv-view">0</p></div>
+        <div class="stat-card" style="cursor: default;"><h4>Ativos</h4><p id="stat-ativos">0</p></div>
+    </div>
+    <div class="section-title"><i class="fa-solid fa-clock"></i> Atenção (Até 20 dias)</div>
+    <div id="alertas"></div>
+</div>
+
+<div id="usuarios" class="container">
+    <button class="btn-main" onclick="abrirNovoCadastro()"><i class="fa-solid fa-plus"></i> Novo Cliente</button>
+    <input type="text" id="search-input" placeholder="🔍 Pesquisar cliente..." oninput="renderListaCompleta()" style="margin-top: 10px;">
+    
+    <div id="form-container" style="display:none;" class="card">
+        <h3 id="form-title">Novo Cliente</h3>
+        <input type="hidden" id="edit-id">
+        <input type="text" id="cliente" placeholder="Nome do Cliente">
+        <input type="tel" id="whatsapp" placeholder="WhatsApp">
+        <div style="display:flex; gap:10px">
+            <input type="text" id="usuario" placeholder="User">
+            <input type="text" id="senha" placeholder="Senha">
+        </div>
+        <select id="servidor"><option value="Unitv">Unitv</option><option value="IPTV">IPTV</option></select>
+        <input type="date" id="vencimento">
+        <button class="btn-main" onclick="salvarUsuario()">Confirmar</button>
+        <button onclick="fecharForm()" style="background:none; border:none; color:var(--text-dim); width:100%; padding:10px">Cancelar</button>
+    </div>
+    <div id="lista-total"></div>
+</div>
+
+<div id="financeiro" class="container">
+    <div class="card">
+        <h3><i class="fa-solid fa-wallet"></i> Saldo: <span id="saldo-fin-view" style="color:var(--secondary)">R$ 0,00</span></h3>
+        <div style="display:flex; gap:10px">
+            <input type="number" id="edit-saldo-input" placeholder="Ajustar saldo R$">
+            <button class="btn-action" style="background:var(--primary); height:45px" onclick="ajustarSaldo()"><i class="fa-solid fa-check"></i></button>
+        </div>
+    </div>
+    <div class="card" style="border-left: 4px solid var(--secondary);">
+        <h3><i class="fa-solid fa-plus-circle"></i> Entradas Extras</h3>
+        <input type="text" id="in-desc" placeholder="Descrição">
+        <input type="number" id="in-valor" placeholder="Valor R$">
+        <button class="btn-main" style="background:var(--secondary)" onclick="registrarEntrada()">Registrar</button>
+    </div>
+    <div class="card" style="border-left: 4px solid var(--danger);">
+        <h3><i class="fa-solid fa-minus-circle"></i> Saídas Extras</h3>
+        <input type="text" id="out-desc" placeholder="Descrição">
+        <input type="number" id="out-valor" placeholder="Valor R$">
+        <button class="btn-main" style="background:var(--danger)" onclick="registrarSaida()">Registrar</button>
+    </div>
+    <div class="section-title">Histórico</div>
+    <div id="historico-financeiro" class="card" style="padding:0"></div>
+    <button onclick="limparHistorico()" class="btn-main" style="background:transparent; color:var(--danger); border:1px solid var(--danger)">Limpar Histórico</button>
+</div>
+
+<div id="configuracoes" class="container">
+    <div class="card">
+        <h3><i class="fa-solid fa-signature"></i> Nome do Painel</h3>
+        <input type="text" id="cfg-site-name" placeholder="Ex: Meu Painel VIP">
+        <button class="btn-main" onclick="salvarConfigNome()">Salvar Nome</button>
+    </div>
+    <div class="card">
+        <h3><i class="fa-solid fa-database"></i> Backup Geral</h3>
+        <button class="btn-main" style="background:#334155" onclick="exportarBackupSistema()"><i class="fa-solid fa-download"></i> Baixar Backup (.json)</button>
+        <button class="btn-main" style="background:#334155" onclick="document.getElementById('import-file').click()"><i class="fa-solid fa-upload"></i> Restaurar Backup</button>
+        <input type="file" id="import-file" style="display:none" accept=".json" onchange="importarBackupSistema(event)">
+    </div>
+    <div class="card">
+        <h3><i class="fa-solid fa-tag"></i> Valor Venda</h3>
+        <input type="number" id="cfg-venda" value="35" onchange="salvarConfigVenda()">
+    </div>
+</div>
+
+<nav>
+    <button onclick="showTab('dashboard')" id="nav-dash" class="active"><i class="fa-solid fa-house"></i><span>Início</span><span id="badge-count" class="nav-badge" style="display:none">0</span></button>
+    <button onclick="showTab('usuarios')" id="nav-user"><i class="fa-solid fa-users"></i><span>Clientes</span></button>
+    <button onclick="showTab('financeiro')" id="nav-fin"><i class="fa-solid fa-wallet"></i><span>Financeiro</span></button>
+    <button onclick="showTab('configuracoes')" id="nav-con"><i class="fa-solid fa-gear"></i><span>Configs</span></button>
+</nav>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('gestao_v4')) || [];
+    let fin = JSON.parse(localStorage.getItem('fin_v4')) || { saldo: 0, credUnitv: 0, credIptv: 0, preVenda: 35, historico: [] };
+    let configs = JSON.parse(localStorage.getItem('cfg_v4')) || { siteName: "Painel VIP" };
+
+    function showTab(tabId) {
+        document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.getElementById('nav-' + tabId.substring(0,3)).classList.add('active');
+        fecharForm();
+        atualizarTudo();
+    }
+
+    function atualizarTudo() {
+        renderDashboard();
+        renderListaCompleta();
+        renderFinanceiro();
+        renderConfigs();
+        calcStats();
+    }
+
+    function calcStats() {
+        const emAlerta = db.filter(u => calcDias(u.vencimento) <= 20).length;
+        document.getElementById('badge-count').innerText = emAlerta;
+        document.getElementById('badge-count').style.display = emAlerta > 0 ? 'block' : 'none';
+        document.getElementById('saldo-total').innerText = `R$ ${fin.saldo.toFixed(2)}`;
+        document.getElementById('saldo-fin-view').innerText = `R$ ${fin.saldo.toFixed(2)}`;
+        document.getElementById('cred-unitv-view').innerText = fin.credUnitv;
+        document.getElementById('cred-iptv-view').innerText = fin.credIptv;
+        document.getElementById('stat-ativos').innerText = db.filter(u => calcDias(u.vencimento) > 0).length;
+    }
+
+    function calcDias(data) {
+        const diff = new Date(data) - new Date().setHours(0,0,0,0);
+        return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    }
+
+    // NOVA FUNÇÃO: EDITAR CRÉDITOS PELO DASHBOARD
+    function editarCreditosRapido(servidor) {
+        const atual = servidor === 'Unitv' ? fin.credUnitv : fin.credIptv;
+        const novaQtd = prompt(`Alterar créditos ${servidor}:\n(Apenas estoque, não mexe no caixa)`, atual);
+        
+        if (novaQtd !== null && !isNaN(novaQtd)) {
+            if (servidor === 'Unitv') fin.credUnitv = parseInt(novaQtd);
+            else fin.credIptv = parseInt(novaQtd);
+            saveFin();
+        }
+    }
+
+    function criarCardUsuario(u) {
+        const dias = calcDias(u.vencimento);
+        const statusTexto = dias <= 0 ? 
+            `<span style="color:var(--danger); font-weight:700">Vencido há ${Math.abs(dias)} dias</span>` : 
+            `<span style="color:var(--warning); font-weight:700">Vence em ${dias} dias</span>`;
+        const iconeClasse = dias <= 0 ? 'atencao-critical' : 'atencao-icon';
+        const cardClasse = dias <= 20 ? (dias <= 0 ? 'vencido-card' : 'vencendo-card') : '';
+        const srvIcon = u.servidor === 'Unitv' ? 'fa-solid fa-tv icon-unitv' : 'fa-solid fa-display icon-iptv';
+
+        return `
+            <div class="card ${cardClasse}" onclick="expandir(this)">
+                <div style="display:flex; justify-content:space-between; align-items:center">
+                    <div>
+                        <i class="${srvIcon} srv-icon"></i>
+                        <b>${u.cliente}</b>
+                        <i class="fa-brands fa-whatsapp icon-whatsapp-small"></i>
+                        <br><small style="opacity:0.7; margin-left: 28px;">${u.servidor}</small>
+                    </div>
+                    <div style="text-align:right; font-size:0.8rem">
+                        ${dias <= 20 ? `<i class="fa-solid fa-triangle-exclamation ${iconeClasse}" style="font-size: 0.7rem"></i>` : ''}
+                        ${statusTexto}
+                    </div>
+                </div>
+                <div class="detalhes" style="display:none; margin-top:10px; border-top:1px solid rgba(255,255,255,0.1); padding-top:10px">
+                    <p style="font-size:0.8rem">Venc: ${new Date(u.vencimento).toLocaleDateString('pt-BR')}<br>User: ${u.usuario} | Senha: ${u.senha}</p>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap">
+                        <button class="btn-action" style="background:var(--secondary)" onclick="renovar(${u.id})"><i class="fa-solid fa-rotate"></i> +30d</button>
+                        <button class="btn-action" style="background:#128C7E" onclick="mandarZap('${u.whatsapp}', '${u.cliente}', ${dias})"><i class="fa-brands fa-whatsapp"></i> Zap</button>
+                        <button class="btn-action" style="background:#334155" onclick="copiarDados('${u.usuario}', '${u.senha}')"><i class="fa-solid fa-copy"></i> Copiar</button>
+                        <button class="btn-action" style="background:#3b82f6" onclick="editarUsuario(${u.id})"><i class="fa-solid fa-pen"></i> Editar</button>
+                        <button class="btn-action" style="background:var(--danger)" onclick="deletar(${u.id})"><i class="fa-solid fa-trash"></i> Apagar</button>
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    function renderDashboard() {
+        const alertas = document.getElementById('alertas');
+        alertas.innerHTML = '';
+        const criticos = db.filter(u => calcDias(u.vencimento) <= 20).sort((a,b) => new Date(a.vencimento) - new Date(b.vencimento));
+        if(criticos.length === 0) alertas.innerHTML = '<p style="text-align:center; opacity:0.5; font-size: 0.9rem;">Nenhum vencimento próximo.</p>';
+        criticos.forEach(u => alertas.innerHTML += criarCardUsuario(u));
+    }
+
+    function renderListaCompleta() {
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const lista = document.getElementById('lista-total');
+        lista.innerHTML = db.filter(u => u.cliente.toLowerCase().includes(search))
+                            .sort((a,b) => a.cliente.localeCompare(b.cliente))
+                            .map(u => criarCardUsuario(u)).join('');
+    }
+
+    function renovar(id) {
+        event.stopPropagation();
+        const idx = db.findIndex(u => u.id === id);
+        const serv = db[idx].servidor;
+        if(serv === 'Unitv' && fin.credUnitv <= 0) return alert("Sem créditos UniTV!");
+        if(serv === 'IPTV' && fin.credIptv <= 0) return alert("Sem créditos IPTV!");
+
+        if(confirm(`Renovar ${db[idx].cliente}?`)) {
+            if(serv === 'Unitv') fin.credUnitv--; else fin.credIptv--;
+            fin.saldo += fin.preVenda;
+            fin.historico.unshift({ tipo: 'ENTRADA', desc: `Renovação: ${db[idx].cliente}`, valor: fin.preVenda, data: new Date().toLocaleString('pt-BR') });
+            let dV = new Date(db[idx].vencimento); let h = new Date(); h.setHours(0,0,0,0);
+            let b = dV < h ? h : dV; b.setDate(b.getDate() + 30);
+            db[idx].vencimento = b.toISOString().split('T')[0];
+            saveFin(); localStorage.setItem('gestao_v4', JSON.stringify(db)); atualizarTudo();
+        }
+    }
+
+    function editarUsuario(id) {
+        event.stopPropagation(); const u = db.find(x => x.id === id);
+        showTab('usuarios');
+        abrirNovoCadastro(); document.getElementById('form-title').innerText = "Editar Cliente";
+        document.getElementById('edit-id').value = u.id; document.getElementById('cliente').value = u.cliente;
+        document.getElementById('whatsapp').value = u.whatsapp; document.getElementById('usuario').value = u.usuario;
+        document.getElementById('senha').value = u.senha; document.getElementById('servidor').value = u.servidor;
+        document.getElementById('vencimento').value = u.vencimento; window.scrollTo(0, 0);
+    }
+
+    function mandarZap(tel, nome, dias) { 
+        if(event) event.stopPropagation(); 
+        const p = "13561523927"; 
+        const status = dias <= 0 ? `está vencido há ${Math.abs(dias)} dias` : `vence em ${dias} dias`;
+        const msg = encodeURIComponent(`Olá ${nome}! 👋\n\nSeu acesso ${status}.\n\nPara renovar:\n📍 *Pix:* ${p}\n\nEnvie o comprovante para reativação! 🚀`); 
+        window.open(`https://wa.me/${tel.replace(/\D/g,'')}?text=${msg}`); 
+    }
+
+    function renderConfigs() {
+        document.getElementById('display-site-name').innerText = configs.siteName;
+        document.getElementById('site-title-tab').innerText = configs.siteName;
+        document.getElementById('cfg-site-name').value = configs.siteName;
+        document.getElementById('cfg-venda').value = fin.preVenda;
+    }
+    function salvarConfigNome() { configs.siteName = document.getElementById('cfg-site-name').value || "Painel VIP"; localStorage.setItem('cfg_v4', JSON.stringify(configs)); atualizarTudo(); alert("Nome salvo!"); }
+    function exportarBackupSistema() { const blob = new Blob([JSON.stringify({db, fin, configs})], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup_painel.json`; a.click(); }
+    function importarBackupSistema(event) { const reader = new FileReader(); reader.onload = function(e) { try { const data = JSON.parse(e.target.result); db = data.db; fin = data.fin; configs = data.configs; localStorage.setItem('gestao_v4', JSON.stringify(db)); localStorage.setItem('fin_v4', JSON.stringify(fin)); localStorage.setItem('cfg_v4', JSON.stringify(configs)); atualizarTudo(); alert("Backup Restaurado!"); } catch(err) { alert("Erro!"); } }; reader.readAsText(event.target.files[0]); }
+    function ajustarSaldo() { const v = parseFloat(document.getElementById('edit-saldo-input').value); if(isNaN(v)) return; fin.saldo = v; saveFin(); document.getElementById('edit-saldo-input').value = ''; }
+    function registrarEntrada() { const d = document.getElementById('in-desc').value; const v = parseFloat(document.getElementById('in-valor').value); if(!d || !v) return; fin.saldo += v; fin.historico.unshift({ tipo: 'ENTRADA', desc: d, valor: v, data: new Date().toLocaleString('pt-BR') }); saveFin(); document.getElementById('in-desc').value = ''; document.getElementById('in-valor').value = ''; }
+    function registrarSaida() { const d = document.getElementById('out-desc').value; const v = parseFloat(document.getElementById('out-valor').value); if(!d || !v) return; fin.saldo -= v; fin.historico.unshift({ tipo: 'SAIDA', desc: d, valor: v, data: new Date().toLocaleString('pt-BR') }); saveFin(); document.getElementById('out-desc').value = ''; document.getElementById('out-valor').value = ''; }
+    function limparHistorico() { if(confirm("Limpar financeiro?")) { fin.historico = []; saveFin(); } }
+    function saveFin() { localStorage.setItem('fin_v4', JSON.stringify(fin)); atualizarTudo(); }
+    function copiarDados(u, s) { event.stopPropagation(); navigator.clipboard.writeText(`User: ${u}\nSenha: ${s}`); alert("Copiado!"); }
+    function expandir(el) { const d = el.querySelector('.detalhes'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; }
+    function abrirNovoCadastro() { document.getElementById('form-container').style.display = 'block'; document.getElementById('form-title').innerText = "Novo Cliente"; document.getElementById('edit-id').value = ""; }
+    function fecharForm() { document.getElementById('form-container').style.display = 'none'; document.querySelectorAll('#form-container input').forEach(i => i.value = ''); }
+    function salvarUsuario() { const id = document.getElementById('edit-id').value; const d = { id: id ? parseInt(id) : Date.now(), cliente: document.getElementById('cliente').value, whatsapp: document.getElementById('whatsapp').value, usuario: document.getElementById('usuario').value, senha: document.getElementById('senha').value, servidor: document.getElementById('servidor').value, vencimento: document.getElementById('vencimento').value }; if(!d.cliente || !d.vencimento) return alert("Preencha Nome e Data!"); if(id) { const i = db.findIndex(u => u.id === parseInt(id)); db[i] = d; } else { db.push(d); } localStorage.setItem('gestao_v4', JSON.stringify(db)); fecharForm(); atualizarTudo(); }
+    function deletar(id) { event.stopPropagation(); if(confirm("Apagar?")) { db = db.filter(u => u.id !== id); localStorage.setItem('gestao_v4', JSON.stringify(db)); atualizarTudo(); } }
+    function renderFinanceiro() { document.getElementById('historico-financeiro').innerHTML = fin.historico.slice(0, 15).map(h => `<div class="history-item"><div><b>${h.desc}</b><br><small>${h.data}</small></div><div class="${h.tipo === 'ENTRADA' ? 'finance-up' : 'finance-down'}">${h.tipo === 'ENTRADA' ? '+' : '-'} R$ ${h.valor.toFixed(2)}</div></div>`).join('') || '<p style="padding:20px; text-align:center">Vazio.</p>'; }
+    function salvarConfigVenda() { fin.preVenda = parseFloat(document.getElementById('cfg-venda').value) || 35; saveFin(); }
+
+    atualizarTudo();
+</script>
+</body>
+</html>
